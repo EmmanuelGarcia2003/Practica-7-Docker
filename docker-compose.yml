@@ -1,0 +1,40 @@
+version: '3.8'
+
+services:
+  # Servicio 1: Base de Datos MySQL
+  db:
+    image: mysql:8.0 
+    container_name: mysql_db
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password_segura
+      MYSQL_DATABASE: appdb
+      MYSQL_USER: user
+      MYSQL_PASSWORD: password
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost", "-u", "root", "-proot_password_segura"]
+      timeout: 20s
+      retries: 10
+
+  # Servicio 2: Aplicación Web (Flask)
+  web:
+    build: 
+      context: . 
+      dockerfile: Dockerfile
+    container_name: web_app
+    restart: always
+    ports:
+      - "80:5000" # Mapea el puerto 80 del Host al 5000 del contenedor
+    depends_on:
+      db:
+        condition: service_healthy # Espera a que la DB esté lista
+    environment:
+      MYSQL_HOST: db # Usa el nombre del servicio de la DB
+      MYSQL_USER: user
+      MYSQL_PASSWORD: password
+      MYSQL_DATABASE: appdb
+
+volumes:
+  mysql_data:
